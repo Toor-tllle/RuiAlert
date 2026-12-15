@@ -59,7 +59,7 @@ EXTRAPKGS=${EXTRAPKGS#:}
 echo "extra packages: $EXTRAPKGS"
 
 # 3) Processed manifest (aapt2 needs package + version + uses-sdk in the manifest)
-sed -e 's|<manifest xmlns:android="http://schemas.android.com/apk/res/android">|<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.rui.nervlive" android:versionCode="21" android:versionName="1.1.1">|' \
+sed -e 's|<manifest xmlns:android="http://schemas.android.com/apk/res/android">|<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.rui.ruialert" android:versionCode="37" android:versionName="1.2.0">|' \
     -e 's|<application|<uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36" /><application|' \
     $PROJ/app/src/main/AndroidManifest.xml > $B/AndroidManifest.xml
 
@@ -103,13 +103,21 @@ for so in $(find aars -path "*jni/arm64-v8a/*.so" | sort -u); do
   zip -q app.apk lib/arm64-v8a/$base
 done
 $BT/zipalign -f -p 4 app.apk app-aligned.apk
-if [ ! -f $PROJ/debug.keystore ]; then
-  keytool -genkeypair -keystore $PROJ/debug.keystore -alias androiddebugkey \
-    -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android \
-    -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
+if [ -f $PROJ/release.keystore ] && [ -f $PROJ/.release-key-pass ]; then
+  # Release signing (keystore and password are local-only, never committed).
+  KS_PASS=$(cat $PROJ/.release-key-pass)
+  $BT/apksigner sign --ks $PROJ/release.keystore --ks-pass pass:$KS_PASS --key-pass pass:$KS_PASS \
+    --out $PROJ/app-manual-debug.apk app-aligned.apk
+else
+  # Fallback for local builds without the release key: debug signing.
+  if [ ! -f $PROJ/debug.keystore ]; then
+    keytool -genkeypair -keystore $PROJ/debug.keystore -alias androiddebugkey \
+      -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android \
+      -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
+  fi
+  $BT/apksigner sign --ks $PROJ/debug.keystore --ks-pass pass:android --key-pass pass:android \
+    --out $PROJ/app-manual-debug.apk app-aligned.apk
 fi
-$BT/apksigner sign --ks $PROJ/debug.keystore --ks-pass pass:android --key-pass pass:android \
-  --out $PROJ/app-manual-debug.apk app-aligned.apk
 $BT/apksigner verify $PROJ/app-manual-debug.apk
 ls -la $PROJ/app-manual-debug.apk
 echo "BUILD DONE"

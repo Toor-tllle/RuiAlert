@@ -1,0 +1,13 @@
+# Signing keys and secrets: never commit
+*.keystore
+.release-key-pass
+
+# Build outputs and local dependencies
+build-manual/
+manual-deps/
+*.apk
+build.log
+
+# Local notes
+.muse-github-snapshot-sync.json
+README-draft.md

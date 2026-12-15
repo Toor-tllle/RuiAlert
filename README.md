@@ -1,28 +1,54 @@
 # RuiAlert
 
-Android disaster-information app: EEW （緊急地震速報）, special weather warnings,
-linear precipitation band alerts, tsunami alerts for your current coastal area,
-a prefecture-coloured earthquake map, and an embedded realtime earthquake viewer.
+緊急地震速報・津波情報・特別警報・線状降水帯を通知する Android アプリです。
 
-## Features
+## ⚠️ 大事なお願い（免責）
 
-- EEW monitoring (Wolfx) for the prefecture you are currently in (GPS-based)
-- Special warnings （特別警報） and linear precipitation band （線状降水帯） alerts (JMA)
-- Tsunami alerts （大津波警報 / 津波警報 / 津波注意報） for your prefecture's coasts (P2PQuake)
-- Chime sounds via notification channels: pinpon for EEW forecasts,
-  alert chime on the alarm stream for critical notifications
-- Notification history with per-entry delete and lock
-- Embedded realtime earthquake viewer (by kotoho7) in a WebView tab;
-  the viewer URL can be changed in the app (long-press the viewer tab)
+- 本アプリは、気象庁や携帯電話会社が配信する**緊急地震速報の代わりにはなりません**。公式の警報は必ず有効にしてください。
+- 情報は一定間隔で取得する方式（ポーリング）のため、公式配信より遅れる場合があります。通信環境や端末の省電力設定によっては、通知が遅れたり届かなかったりすることがあります。
+- 本アプリの利用によって生じた損害について、開発者は責任を負いません。自己責任でご利用ください。
 
-## Updates
+## できること
 
-The app checks `version.json` in this repository on startup.
-When a newer `versionCode` is published there, it downloads the APK from
-GitHub Releases and asks to install it.
+- **緊急地震速報**：予報と警報を分けて通知。予報はマグニチュード・最大震度が変わるたびに再通知、警報は1回のみ＋音声読み上げ＋画面点灯。表示は震源地／マグニチュード／最大震度／警戒地域
+- **津波情報**：現在地の沿岸の津波注意報・津波警報・大津波警報（読み上げ＋画面点灯）
+- **特別警報・線状降水帯**：画面点灯つきで通知
+- **確定震度の読み上げ**：自分の県、または全国最大で震度3以上のとき
+- 地震・津波の地図表示、通知履歴（ロック機能つき）
+- サイレント／おやすみモード中でも、警報系はアラーム音量で鳴ります（許可設定時）
 
-## Build notes
+## 動作環境
 
-Built with a manual Kotlin/aapt2 pipeline (no Gradle) — see `build-manual.sh`.
-Binary assets not tracked here (kept locally): `manual-deps/` (AAR/JAR
-dependencies), `res/raw/*.mp3` chimes, launcher PNGs, the debug keystore.
+- Android 10 以降
+
+## インストール
+
+1. [Releases](https://github.com/Toor-tllle/RuiAlert/releases) から最新の `RuiAlert.apk` をダウンロードしてください
+2. インストール時に「提供元不明のアプリ」の許可を求められたら、許可してください
+3. 初回起動時に、通知と位置情報の許可をしてください（位置情報は現在地の都道府県判定にのみ使用し、外部へ送信しません）
+4. おすすめ設定：アプリ内の「サイレント自動解除の許可」、端末設定で電池の最適化から除外
+
+## 権限について
+
+| 権限 | 用途 |
+|---|---|
+| 通知 | 警報の通知 |
+| 位置情報 | 現在地の都道府県・沿岸の判定（端末内のみで使用） |
+| おやすみモードへのアクセス | 重要な警報のときにサイレントを自動解除するため（任意） |
+| 画面の点灯（Wake Lock） | 警報時に画面を点けるため |
+| アプリのインストール | アプリ内アップデーターのため |
+
+## データ提供元
+
+- 緊急地震速報：[Wolfx](https://wolfx.jp/)
+- 地震・津波情報：[P2P地震情報](https://www.p2pquake.net/)
+- 気象情報：[気象庁](https://www.jma.go.jp/)
+
+## 注意
+
+- 常駐して監視するため、電池消費が増えます。サブ端末での利用もおすすめです。
+- 個人開発のため、サポートはベストエフォートです。不具合報告は Issue へどうぞ。
+
+## ビルドについて
+
+Gradle は使わず、`build-manual.sh`（aapt2 + kotlinc + d8 + apksigner）で手動ビルドしています。依存ライブラリ（AAR）・アイコン・チャイム音源はリポジトリに含まれていないため、このままではビルドできません。署名は `release.keystore` と `.release-key-pass` があればそれを使い、なければデバッグ鍵で署名します。
